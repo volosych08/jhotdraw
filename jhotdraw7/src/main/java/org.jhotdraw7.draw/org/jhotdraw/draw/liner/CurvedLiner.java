@@ -6,17 +6,11 @@ package org.jhotdraw.draw.liner;
 import org.jhotdraw.draw.ConnectionFigure;
 import org.jhotdraw.draw.LineConnectionFigure;
 import org.jhotdraw.draw.connector.Connector;
-import org.jhotdraw.draw.handle.Handle;
 import org.jhotdraw.geom.BezierPath;
 import org.jhotdraw.geom.Geom;
-import org.jhotdraw.xml.DOMInput;
-import org.jhotdraw.xml.DOMOutput;
-import org.jhotdraw.xml.DOMStorable;
 
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
-import java.util.Collection;
-import java.util.Collections;
 
 /**
  * A {@link Liner} that constrains a connection to a curved line.
@@ -24,23 +18,15 @@ import java.util.Collections;
  * @author Werner Randelshofer
  * @version $Id$
  */
-public class CurvedLiner
-        implements Liner, DOMStorable {
-
-    private double shoulderSize;
+public class CurvedLiner extends AbstractLiner {
 
     /** Creates a new instance. */
     public CurvedLiner() {
         this(20);
     }
 
-    public CurvedLiner(double slantSize) {
-        this.shoulderSize = slantSize;
-    }
-
-    @Override
-    public Collection<Handle> createHandles(BezierPath path) {
-        return Collections.emptyList();
+    public CurvedLiner(double shoulderSize) {
+        super(shoulderSize);
     }
 
     @Override
@@ -98,19 +84,7 @@ public class CurvedLiner
             }
             //path.get(0).moveTo(sp.x + shoulderSize, sp.y);
             path.get(0).mask = BezierPath.C2_MASK;
-            if ((soutcode & Geom.OUT_RIGHT) != 0) {
-                path.get(0).x[2] = sp.x + shoulderSize;
-                path.get(0).y[2] = sp.y;
-            } else if ((soutcode & Geom.OUT_LEFT) != 0) {
-                path.get(0).x[2] = sp.x - shoulderSize;
-                path.get(0).y[2] = sp.y;
-            } else if ((soutcode & Geom.OUT_BOTTOM) != 0) {
-                path.get(0).x[2] = sp.x;
-                path.get(0).y[2] = sp.y + shoulderSize;
-            } else {
-                path.get(0).x[2] = sp.x;
-                path.get(0).y[2] = sp.y - shoulderSize;
-            }
+            path.get(0).setControlPoint(2, offset(sp, soutcode, shoulderSize));
             path.get(1).mask = BezierPath.C2_MASK;
             path.get(1).moveTo(sp.x+shoulderSize, (sp.y+ep.y)/2);
                 path.get(1).x[2] = sp.x + shoulderSize;
@@ -120,19 +94,7 @@ public class CurvedLiner
                 path.get(2).x[1] = sp.x + shoulderSize;
                 path.get(2).y[1] = ep.y - shoulderSize;
             path.get(3).mask = BezierPath.C1_MASK;
-            if ((eoutcode & Geom.OUT_RIGHT) != 0) {
-                path.get(3).x[1] = ep.x + shoulderSize;
-                path.get(3).y[1] = ep.y;
-            } else if ((eoutcode & Geom.OUT_LEFT) != 0) {
-                path.get(3).x[1] = ep.x - shoulderSize;
-                path.get(3).y[1] = ep.y;
-            } else if ((eoutcode & Geom.OUT_BOTTOM) != 0) {
-                path.get(3).x[1] = ep.x;
-                path.get(3).y[1] = ep.y + shoulderSize;
-            } else {
-                path.get(3).x[1] = ep.x;
-                path.get(3).y[1] = ep.y - shoulderSize;
-            }
+            path.get(3).setControlPoint(1, offset(ep, eoutcode, shoulderSize));
         } else {
             Point2D.Double sp = start.findStart(figure);
             Point2D.Double ep = end.findEnd(figure);
@@ -182,24 +144,5 @@ public class CurvedLiner
         }
 
         path.invalidatePath();
-    }
-
-    @Override
-    public void read(DOMInput in) {
-    }
-
-    @Override
-    public void write(DOMOutput out) {
-    }
-
-    @Override
-    public Liner clone() {
-        try {
-            return (Liner) super.clone();
-        } catch (CloneNotSupportedException ex) {
-            InternalError error = new InternalError(ex.getMessage());
-            error.initCause(ex);
-            throw error;
-        }
     }
 }
